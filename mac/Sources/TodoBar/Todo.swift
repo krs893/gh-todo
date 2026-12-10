@@ -41,7 +41,12 @@ struct Todo: Codable, Identifiable, Equatable {
         due = try c.decodeIfPresent(String.self, forKey: .due)
         dueTime = try c.decodeIfPresent(String.self, forKey: .dueTime)
         tags = try c.decodeIfPresent([String].self, forKey: .tags) ?? []
-        updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt) ?? ""
+        if let milliseconds = try? c.decode(Int64.self, forKey: .updatedAt) {
+            let date = Date(timeIntervalSince1970: Double(milliseconds) / 1000)
+            updatedAt = Clock.isoString(date)
+        } else {
+            updatedAt = try c.decodeIfPresent(String.self, forKey: .updatedAt) ?? ""
+        }
         deletedAt = try c.decodeIfPresent(String.self, forKey: .deletedAt)
     }
 }
@@ -54,7 +59,9 @@ enum Clock {
     }()
 
     /// JavaScript の toISOString() と同じ形式（例: 2026-11-09T02:14:58.242Z）
-    static func nowISO() -> String { isoFormatter.string(from: Date()) }
+    static func nowISO() -> String { isoString(Date()) }
+
+    static func isoString(_ date: Date) -> String { isoFormatter.string(from: date) }
 
     /// 端末のローカル日付（YYYY-MM-DD）
     static func localDateString(_ date: Date = Date()) -> String {

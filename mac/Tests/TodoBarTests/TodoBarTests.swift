@@ -57,6 +57,13 @@ final class TodoBarTests: XCTestCase {
         XCTAssertEqual(todos, [Todo(id: "x", title: "t", updatedAt: "")])
     }
 
+    func testDecodeMillisecondTimestampAlongsideISODate() throws {
+        let data = Data(#"{"todos":[{"id":"a","updatedAt":1001},{"id":"b","updatedAt":"1970-01-01T00:00:02.000Z"}]}"#.utf8)
+        let todos = try TodoJSON.decode(data)
+        XCTAssertEqual(todos.map(\.updatedAt), ["1970-01-01T00:00:01.001Z", "1970-01-01T00:00:02.000Z"])
+        XCTAssertEqual(try TodoJSON.decode(Data(TodoJSON.encode(todos).utf8)), todos)
+    }
+
     func testApplyPending() {
         let base = [todo("a"), todo("b", updatedAt: "2026-11-09T10:00:00.000Z")]
         let pending = [
